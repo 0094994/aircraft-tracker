@@ -1,0 +1,23 @@
+[home]
+lat = 0.0          # decimal degrees, REPLACE with your location
+lon = 0.0          # decimal degrees, REPLACE with your location
+
+[tracking]
+radius_km = 10.0   # alert distance, any positive number
+poll_interval_s = 15
+cooldown_s = 600
+include_ground = false
+min_altitude_ft = 0
+max_altitude_ft = 60000
+ignore_hex = []
+
+[source]
+provider = "adsb.fi"   # "adsb.fi" (default), "adsb.lol" (capped at 500 requests/day) or "airplanes.live" (requires contacting them)
+
+[output]
+desktop_notifications = true
+log_file = "alerts.jsonl"   # empty string disables
+play_sound = false
+map_url_template = "https://globe.adsb.lol/?icao={hex}"
+quiet_when_gaming = true   # suppress toasts during fullscreen games / presentations
+quiet_processes = []       # extra exe names that mute toasts, e.g. ["eldenring.exe"] for borderless games
