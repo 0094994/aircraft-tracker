@@ -6,3 +6,6 @@ __pycache__/
 alerts.jsonl
 *.log
 SPEC.md
+build/
+dist/
+packaging/*.ico
