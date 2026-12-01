@@ -29,10 +29,22 @@ See `config.example.toml`; every key is commented. `config.toml` is git-ignored 
 
 - Windows hides toasts while Focus Assist / Do Not Disturb is on.
 - Clicking a Windows toast opens the aircraft on the live map (via `winotify`). macOS/Linux: console link only.
-- The free APIs are non-commercial with no uptime guarantee. `dst` from the API is in nautical miles and is only logged in `--verbose`; alerts use our own haversine distance.
-- **Data sources.** The default is [adsb.fi](https://adsb.fi) open data (no key, personal non-commercial use, please credit adsb.fi; documented limit 1 request/second). Data for this tool comes from adsb.fi.
-  - `adsb.lol` enforces a cap of **500 requests per day** (`x-ratelimit-limit: 500;w=86400`, resets 00:00 UTC). At a 15 s poll interval that runs out in about 2 hours and every poll then fails with HTTP 429 ("Data source problem"). It is only usable with a poll interval of ~173 s or more.
-  - `airplanes.live` returns an error asking you to email them before use.
+- `dst` from the API is in nautical miles and is only logged in `--verbose`; alerts use our own haversine distance.
+- Positions come from volunteer-fed ADS-B receivers. Coverage is incomplete, some aircraft (for example some military flights) don't appear, and data can be delayed. **Don't use this for navigation, safety or any critical purpose.**
+
+## Data sources and credit
+
+Aircraft data comes from free community ADS-B networks. This project is not affiliated with or endorsed by any of them.
+
+- **[adsb.fi](https://adsb.fi) open data (default).** No key needed. adsb.fi's open data is for personal, non-commercial use and asks that you credit adsb.fi, which this project does here. It documents a limit of 1 request per second; the tracker polls every 15 seconds by default.
+- **adsb.lol** works without a key but enforces a cap of **500 requests per day** (`x-ratelimit-limit: 500;w=86400`, resets 00:00 UTC). At a 15 s poll interval that runs out in about 2 hours and every poll then fails with HTTP 429 ("Data source problem"). It is only usable with a poll interval of ~173 s or more.
+- **airplanes.live** currently returns an error asking you to email them before use.
+
+**You are responsible for following each provider's terms of use**, which can change at any time. Check them before using this tool, and don't use it commercially or at a request rate the provider doesn't allow. The map links open the aircraft on the adsb.lol web map.
+
+## Licence
+
+[MIT](LICENSE). The licence covers this code only, not the data, which stays subject to the providers' terms above.
 
 ## Tray app (recommended)
 
@@ -71,5 +83,3 @@ The uninstall script also removes the older "Aircraft Tracker" scheduled task if
 ## Headless / command-line use
 
 `python -m aircraft_tracker` still runs the console version (see Run above). It reads `config.toml` only at start-up, so restart it after editing.
-
----
