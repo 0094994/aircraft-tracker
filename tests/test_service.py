@@ -3,8 +3,8 @@ import time
 from dataclasses import replace
 
 from aircraft_tracker.config import Config, load_config, save_config, validate
-from aircraft_tracker.models import Aircraft
-from aircraft_tracker.service import TrackerService
+from aircraft_tracker.aircraft.models import Aircraft
+from aircraft_tracker.aircraft.service import TrackerService
 
 HOME = (51.0, 0.0)
 

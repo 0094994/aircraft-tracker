@@ -78,7 +78,7 @@ Borderless-windowed games sometimes aren't detected. In Settings, list their exe
 | Remove everything that auto-starts, and stop it | `powershell -ExecutionPolicy Bypass -File scripts\uninstall.ps1` |
 | Remove the project | Run the script above, then delete the project folder |
 
-The uninstall script also removes the older "Aircraft Tracker" scheduled task if one exists. It leaves the project files and Python in place.
+The uninstall script leaves the project files and Python in place.
 
 ## Headless / command-line use
 

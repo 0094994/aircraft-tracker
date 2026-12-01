@@ -120,8 +120,8 @@ class Provider:
 
 
 class AdsbLol(Provider):
-    """NOTE: since Nov 2026 adsb.lol enforces 500 requests/day (x-ratelimit-limit: 500;w=86400).
-    That is one poll every ~173 s at best, too slow for a 10 km radius, hence adsb.fi is the default."""
+    """adsb.lol caps requests at 500 per day (x-ratelimit-limit: 500;w=86400), which allows
+    one poll every ~173 s at best. That is too slow for a small radius, so adsb.fi is the default."""
     name = "adsb.lol"
     base_url = "https://api.adsb.lol"
 

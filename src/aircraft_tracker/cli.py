@@ -8,8 +8,8 @@ from .config import (DEFAULT_MAP_URL, PROVIDER_MAP_URLS, ConfigError, apply_over
                      load_config, validate)
 from .geo import bearing_deg, compass_point, haversine_km
 from .notify import ConsoleNotifier, DesktopNotifier, JsonlNotifier, MultiNotifier
-from .providers import ProviderError, make_provider
-from .tracker import Tracker
+from .aircraft.providers import ProviderError, make_provider
+from .aircraft.tracker import Tracker
 
 
 def build_parser():

@@ -1,5 +1,5 @@
 from aircraft_tracker import notify
-from aircraft_tracker.models import Aircraft, Alert
+from aircraft_tracker.aircraft.models import Aircraft, Alert
 
 
 def _alert():

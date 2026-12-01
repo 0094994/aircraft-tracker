@@ -15,7 +15,7 @@ from tkinter import messagebox, ttk
 from . import autostart
 from .config import ConfigError, PROVIDER_MAP_URLS, load_config, save_config, validate
 from .geo import compass_point
-from .service import TrackerService
+from .aircraft.service import TrackerService
 
 MUTEX_NAME = "Local\\AircraftTrackerGui"
 REFRESH_MS = 2000
@@ -171,8 +171,8 @@ class App:
             return
         try:
             save_config(cfg, self.cfg_path)
-            # Only touch the Run entry if the user changed the box; otherwise a stale checkbox
-            # would silently undo changes made outside the app (this once removed autostart).
+            # Only touch the Run entry if the user changed the box, so a stale checkbox can't
+            # undo a change made outside the app.
             want = v["autostart"].get()
             if want != self.autostart_shown:
                 if want:

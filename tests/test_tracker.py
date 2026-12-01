@@ -3,9 +3,9 @@ from types import SimpleNamespace
 
 import pytest
 from aircraft_tracker.config import Config
-from aircraft_tracker.models import Aircraft
-from aircraft_tracker.providers import ProviderError
-from aircraft_tracker.tracker import Tracker
+from aircraft_tracker.aircraft.models import Aircraft
+from aircraft_tracker.aircraft.providers import ProviderError
+from aircraft_tracker.aircraft.tracker import Tracker
 
 HOME = (51.0, 0.0)
 

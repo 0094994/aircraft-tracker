@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from aircraft_tracker.providers import Provider, parse_aircraft, parse_response
+from aircraft_tracker.aircraft.providers import Provider, parse_aircraft, parse_response
 
 FIX = Path(__file__).parent / "fixtures" / "sample_point.json"
 
@@ -44,7 +44,7 @@ def test_radius_conversion():
     assert Provider.radius_nm(10) == 6 and Provider.radius_nm(0.1) == 1 and Provider.radius_nm(9999) == 250
 
 def test_adsb_fi_url_and_aircraft_key():
-    from aircraft_tracker.providers import AdsbFi, make_provider
+    from aircraft_tracker.aircraft.providers import AdsbFi, make_provider
     p = make_provider("adsb.fi")
     assert isinstance(p, AdsbFi)
     assert p.url_for(54.7, -1.2, 6) == "https://opendata.adsb.fi/api/v2/lat/54.7/lon/-1.2/dist/6"
@@ -53,5 +53,5 @@ def test_adsb_fi_url_and_aircraft_key():
 
 
 def test_adsb_lol_url_unchanged():
-    from aircraft_tracker.providers import AdsbLol
+    from aircraft_tracker.aircraft.providers import AdsbLol
     assert AdsbLol().url_for(1, 2, 6) == "https://api.adsb.lol/v2/point/1/2/6"
