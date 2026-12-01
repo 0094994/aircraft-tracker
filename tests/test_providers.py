@@ -55,3 +55,25 @@ def test_adsb_fi_url_and_aircraft_key():
 def test_adsb_lol_url_unchanged():
     from aircraft_tracker.aircraft.providers import AdsbLol
     assert AdsbLol().url_for(1, 2, 6) == "https://api.adsb.lol/v2/point/1/2/6"
+
+
+class _FailingSession:
+    """Raises the kind of error `requests` produces, which quotes the full request URL."""
+
+    def get(self, url, **kw):
+        import requests
+        raise requests.exceptions.ConnectionError(
+            f"HTTPSConnectionPool(host='x.example', port=443): Max retries exceeded with url: "
+            f"{url} (Caused by NameResolutionError(\"Failed to resolve 'x.example'\"))")
+
+
+def test_connection_errors_do_not_leak_home_coordinates():
+    import pytest
+    from aircraft_tracker.aircraft.providers import AdsbFi, AdsbLol, ProviderError
+    for cls in (AdsbFi, AdsbLol):
+        with pytest.raises(ProviderError) as exc:
+            cls(session=_FailingSession()).fetch(52.123456789, -1.987654321, 10)
+        msg = str(exc.value)
+        assert "52.1234" not in msg and "1.9876" not in msg
+        assert "<lat>" in msg and "<lon>" in msg and "ConnectionError" in msg
+        assert exc.value.__suppress_context__  # no chained exception that would print the URL

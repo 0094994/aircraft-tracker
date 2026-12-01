@@ -98,6 +98,13 @@ class Provider:
                 self._sleep(wait)
         self._last_request = self._clock()
 
+    @staticmethod
+    def _redact(text, lat, lon):
+        """Replace the home coordinates in `text` with placeholders."""
+        for value, label in ((lat, "<lat>"), (lon, "<lon>")):
+            text = text.replace(str(value), label)
+        return text
+
     def url_for(self, lat, lon, radius_nm):
         return f"{self.base_url}/v2/point/{lat}/{lon}/{radius_nm}"
 
@@ -107,7 +114,9 @@ class Provider:
         try:
             r = self.session.get(url, headers={"User-Agent": USER_AGENT}, timeout=TIMEOUT_S)
         except requests.RequestException as e:
-            raise ProviderError(f"{type(e).__name__}: {e}")
+            # Connection errors quote the request URL, which contains the user's home position.
+            # Redact it so logs and error messages are safe to share.
+            raise ProviderError(f"{type(e).__name__}: {self._redact(str(e), lat, lon)}") from None
         if r.status_code in (429, 503):
             raise ProviderError(f"HTTP {r.status_code}", backoff=True)
         if r.status_code != 200:

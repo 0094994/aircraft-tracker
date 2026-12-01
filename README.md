@@ -83,3 +83,11 @@ The uninstall script leaves the project files and Python in place.
 ## Headless / command-line use
 
 `python -m aircraft_tracker` still runs the console version (see Run above). It reads `config.toml` only at start-up, so restart it after editing.
+
+## Reporting a problem (privacy)
+
+This tool knows where you live, so check before you share anything:
+
+- **`aircraft-tracker.log`** has your home coordinates redacted from request errors (they appear as `<lat>` and `<lon>`), but read it before pasting it anywhere.
+- **Never paste `config.toml`.** It contains your home location. Share `config.example.toml` and describe your changes instead.
+- **Don't paste `alerts.jsonl`.** It records the positions of aircraft that came close to your home, which narrows down where you are.
