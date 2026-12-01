@@ -74,3 +74,9 @@ def test_mute_propagates_to_desktop_notifier():
     assert svc.muted and svc.desktop.is_quiet()
     svc.mute_for(0)
     assert not svc.muted
+
+
+def test_save_config_creates_missing_folder(tmp_path):
+    p = tmp_path / "new" / "folder" / "config.toml"
+    save_config(cfg(), p)
+    assert p.exists() and validate(load_config(p)).lat == HOME[0]

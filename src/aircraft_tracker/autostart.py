@@ -15,7 +15,10 @@ def _pythonw():
 
 
 def command(config_path):
-    return f'"{_pythonw()}" -m aircraft_tracker.gui --minimized --config "{Path(config_path).resolve()}"'
+    cfg = Path(config_path).resolve()
+    if getattr(sys, "frozen", False):  # packaged exe: sys.executable is the app itself
+        return f'"{sys.executable}" --minimized --config "{cfg}"'
+    return f'"{_pythonw()}" -m aircraft_tracker.gui --minimized --config "{cfg}"'
 
 
 def is_enabled():

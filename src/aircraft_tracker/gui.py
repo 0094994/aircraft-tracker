@@ -1,4 +1,5 @@
-"""Tray app + small window. Run with: pythonw -m aircraft_tracker.gui [--minimized] [--config PATH]"""
+"""Tray app + small window. Run with: pythonw -m aircraft_tracker.gui [--minimized] [--config PATH]
+(the packaged exe takes the same flags)."""
 from __future__ import annotations
 
 import argparse
@@ -13,7 +14,8 @@ from pathlib import Path
 from tkinter import messagebox, ttk
 
 from . import autostart
-from .config import ConfigError, PROVIDER_MAP_URLS, load_config, save_config, validate
+from .config import Config, ConfigError, PROVIDER_MAP_URLS, load_config, save_config, validate
+from .paths import default_config_path
 from .geo import compass_point
 from .aircraft.service import TrackerService
 
@@ -37,11 +39,6 @@ def fmt_alt(row):
         return "ground"
     alt = row.get("altitude_ft")
     return "?" if alt is None else f"{alt:,.0f} ft"
-
-
-def default_config_path():
-    root = Path(__file__).resolve().parents[2] / "config.toml"
-    return root if root.exists() else Path.cwd() / "config.toml"
 
 
 class App:
@@ -286,6 +283,24 @@ def already_running():
     return ctypes.windll.kernel32.GetLastError() == 183  # ERROR_ALREADY_EXISTS
 
 
+def first_run_setup(cfg_path):
+    """Show the setup dialog, save the config, and apply the start-with-Windows choice."""
+    from .firstrun import FirstRunDialog
+    result = FirstRunDialog(Config()).run()
+    if result is None:
+        return None
+    cfg, start_with_windows = result
+    save_config(cfg, cfg_path)
+    try:
+        if start_with_windows:
+            autostart.enable(cfg_path)
+        else:
+            autostart.disable()
+    except OSError:
+        logging.exception("could not update the start-with-Windows setting")
+    return cfg
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="aircraft_tracker.gui")
     p.add_argument("--config", metavar="PATH")
@@ -298,6 +313,7 @@ def main(argv=None):
             setattr(sys, name, open(os.devnull, "w"))
 
     cfg_path = Path(args.config) if args.config else default_config_path()
+    cfg_path.resolve().parent.mkdir(parents=True, exist_ok=True)  # first run: folder may not exist
     os.chdir(cfg_path.resolve().parent)  # so a relative log_file lands beside config.toml
     logging.basicConfig(filename="aircraft-tracker.log", level=logging.INFO,
                         format="%(asctime)s %(levelname)s %(message)s")
@@ -307,6 +323,10 @@ def main(argv=None):
         ctypes.windll.user32.MessageBoxW(0, "Aircraft Tracker is already running. Look for its icon in "
                                             "the system tray (click ^ if hidden).", "Aircraft Tracker", 0x40)
         return 0
+    if not cfg_path.exists():
+        cfg = first_run_setup(cfg_path)
+        if cfg is None:
+            return 0  # user cancelled setup: nothing was saved
     try:
         cfg = validate(load_config(cfg_path))
     except ConfigError as e:

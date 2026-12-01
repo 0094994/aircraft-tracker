@@ -111,6 +111,7 @@ quiet_when_gaming = {b(cfg.quiet_when_gaming)}   # suppress toasts during fullsc
 quiet_processes = {arr(cfg.quiet_processes)}   # extra exe names that mute toasts
 """
     p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_name(p.name + ".tmp")
     tmp.write_bytes(text.encode("utf-8"))
     tmp.replace(p)
