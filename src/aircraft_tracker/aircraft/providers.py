@@ -8,7 +8,7 @@ import requests
 
 from .models import Aircraft
 
-USER_AGENT = "aircraft-proximity-tracker/0.1"
+USER_AGENT = "aircraft-proximity-tracker/0.2"
 TIMEOUT_S = 10
 MAX_RADIUS_NM = 250
 STALE_POSITION_S = 60
