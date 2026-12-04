@@ -1,6 +1,6 @@
 # Aircraft Proximity Tracker
 
-Polls a free public ADS-B API and raises a desktop notification when an aircraft comes within a set distance of home. Windows 10/11.
+Polls a free public ADS-B API and raises a desktop notification when an aircraft comes within a set distance of home. Windows 10/11, and Linux (tested on Ubuntu 24.04 with GNOME).
 
 ## Install (Windows, no Python needed)
 
@@ -13,6 +13,40 @@ Polls a free public ADS-B API and raises a desktop notification when an aircraft
 **Where your files are.** Settings, the log and the alert history are in `%APPDATA%\Aircraft Tracker\` (`config.toml`, `aircraft-tracker.log`, `alerts.jsonl`), not in the install folder.
 
 **Uninstall.** Use *Settings, Apps, Installed apps* (or *Add/Remove Programs*). It removes the program and the start-with-Windows entry, then asks whether to delete your settings and alert history too (the default is to keep them).
+
+## Install (Linux)
+
+Tested on Ubuntu 24.04 (GNOME, Wayland). Other desktops with tray icons (AppIndicator / StatusNotifierItem) and standard notifications should work, but haven't been tested.
+
+1. Install the system packages it needs (Ubuntu/Debian names; most are already there on a desktop install):
+
+   ```bash
+   sudo apt update && sudo apt install git python3-venv python3-tk python3-gi gir1.2-ayatanaappindicator3-0.1 libnotify-bin
+   ```
+
+2. Get the code and run the installer (no sudo needed):
+
+   ```bash
+   git clone https://github.com/0094994/aircraft-tracker.git ~/aircraft-tracker
+   cd ~/aircraft-tracker
+   ./scripts/install-linux.sh
+   ```
+
+   It checks for the packages above, sets up Python in `.venv` inside the folder, and adds **Aircraft Tracker** to your Applications menu.
+
+3. Open **Aircraft Tracker** from the Applications menu. The first time, the same setup screen as on Windows asks for your home location, radius and options, including **Start Aircraft Tracker when I log in**.
+
+**How it differs from Windows**
+
+- **Tray icon.** The aircraft icon sits in the top bar. On GNOME, clicking it opens its menu rather than the window (GNOME tray icons can't open a window with one click), so **Open window** is the first menu item. GNOME needs a tray-icon extension: Ubuntu's *Ubuntu AppIndicators* is on by default; on other distributions install *AppIndicator and KStatusNotifierItem Support*.
+- **Notifications** use the desktop's own notifications. Clicking one, or its **Open map** button, opens that aircraft on the live map.
+- **Muting while gaming.** Linux has no reliable way to spot a fullscreen game, so automatic muting isn't available. GNOME's own Do Not Disturb still holds notifications back, and you can list programs in Settings under "Mute while these run" (process names, for example `steam`, or a Proton game's `eldenring.exe`).
+- **Your files** (settings, log, alert history) are in `~/.config/aircraft-tracker/`.
+- **Start at login** (Settings) adds `~/.config/autostart/aircraft-tracker.desktop`.
+
+**Update:** `cd ~/aircraft-tracker && git pull && ./scripts/install-linux.sh`
+
+**Uninstall:** `./scripts/uninstall-linux.sh` stops the app, removes its menu entry, start-at-login entry and icon, and asks whether to delete your settings too (default: keep them). Then delete the folder.
 
 ## Setup from source (developers)
 
@@ -39,8 +73,8 @@ See `config.example.toml`; every key is commented. `config.toml` is git-ignored 
 
 ## Notes
 
-- Windows hides toasts while Focus Assist / Do Not Disturb is on.
-- Clicking a Windows toast opens the aircraft on the live map (via `winotify`). macOS/Linux: console link only.
+- Windows hides toasts while Focus Assist / Do Not Disturb is on; GNOME does the same with its Do Not Disturb.
+- Clicking a notification opens the aircraft on the live map: via `winotify` on Windows, `notify-send` on Linux. macOS: console link only (untested).
 - `dst` from the API is in nautical miles and is only logged in `--verbose`; alerts use our own haversine distance.
 - Positions come from volunteer-fed ADS-B receivers. Coverage is incomplete, some aircraft (for example some military flights) don't appear, and data can be delayed. **Don't use this for navigation, safety or any critical purpose.**
 
@@ -57,6 +91,14 @@ Aircraft data comes from free community ADS-B networks. This project is not affi
 ## Licence
 
 [MIT](LICENSE). The licence covers this code only, not the data, which stays subject to the providers' terms above.
+
+## AI disclosure
+
+I used Claude Code to:
+
+- test both the Windows and Linux versions
+- identify the key differences between Windows and Linux for the Linux build
+- run security and secrets sweeps before pushing to GitHub
 
 ## Tray app (recommended)
 
@@ -80,6 +122,8 @@ Toasts are skipped (still shown in Recent alerts and logged to `alerts.jsonl`) w
 
 Borderless-windowed games sometimes aren't detected. In Settings, list their executables under "Mute while these run", e.g. `eldenring.exe`. Toasts are muted while any of them is running.
 
+On Linux only the listed programs count (there's no automatic fullscreen detection); see [Install (Linux)](#install-linux).
+
 ## Uninstall / disable
 
 These apply to both the installed app and a source checkout. To remove the installed app, use *Installed apps* as described under [Install](#install-windows-no-python-needed).
@@ -88,8 +132,8 @@ These apply to both the installed app and a source checkout. To remove the insta
 | --- | --- |
 | Pause for now | Tray menu, Pause (or Mute for 1 hour) |
 | Stop for this session | Tray menu, Quit |
-| Don't start at logon | Settings, untick "Start with Windows", Save |
-| Remove everything that auto-starts, and stop it | `powershell -ExecutionPolicy Bypass -File scripts\uninstall.ps1` |
+| Don't start at logon | Settings, untick "Start with Windows" (Linux: "Start at login"), Save |
+| Remove everything that auto-starts, and stop it | Windows: `powershell -ExecutionPolicy Bypass -File scripts\uninstall.ps1`. Linux: `./scripts/uninstall-linux.sh` |
 | Remove the project | Run the script above, then delete the project folder |
 
 The uninstall script leaves the project files and Python in place.
