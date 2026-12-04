@@ -1,6 +1,6 @@
 # Aircraft Proximity Tracker
 
-Polls a free public ADS-B API and raises a desktop notification when an aircraft comes within a set distance of home. Windows 10/11, and Linux (tested on Ubuntu 24.04 with GNOME).
+Polls a free public ADS-B API and raises a desktop notification when an aircraft comes within a set distance of home. Windows 10/11, and Linux (tested on Ubuntu 24.04 and 26.04 with GNOME).
 
 ## Install (Windows, no Python needed)
 
@@ -16,7 +16,7 @@ Polls a free public ADS-B API and raises a desktop notification when an aircraft
 
 ## Install (Linux)
 
-Tested on Ubuntu 24.04 (GNOME, Wayland). Other desktops with tray icons (AppIndicator / StatusNotifierItem) and standard notifications should work, but haven't been tested.
+Tested on Ubuntu 24.04 and 26.04 (GNOME, Wayland). Other desktops with tray icons (AppIndicator / StatusNotifierItem) and standard notifications should work, but haven't been tested.
 
 1. Install the system packages it needs (Ubuntu/Debian names; most are already there on a desktop install):
 
@@ -45,6 +45,16 @@ Tested on Ubuntu 24.04 (GNOME, Wayland). Other desktops with tray icons (AppIndi
 - **Start at login** (Settings) adds `~/.config/autostart/aircraft-tracker.desktop`.
 
 **Update:** `cd ~/aircraft-tracker && git pull && ./scripts/install-linux.sh`
+
+**After upgrading Ubuntu or Python:** if Aircraft Tracker stops opening after a system upgrade (for example 24.04 to 26.04, which moves to a newer Python), rebuild its Python environment. Your settings are kept:
+
+```bash
+cd ~/aircraft-tracker
+rm -rf .venv
+./scripts/install-linux.sh
+```
+
+If the script says `python3-venv` or another package is missing (upgrades can remove it), install what it lists, then run it again.
 
 **Uninstall:** `./scripts/uninstall-linux.sh` stops the app, removes its menu entry, start-at-login entry and icon, and asks whether to delete your settings too (default: keep them). Then delete the folder.
 
