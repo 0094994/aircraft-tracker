@@ -19,19 +19,28 @@ from .paths import default_config_path
 from .geo import compass_point
 from .aircraft.service import TrackerService
 
+from .appicon import make_icon_image  # noqa: F401  (also used by packaging/make_icon.py)
+
 MUTEX_NAME = "Local\\AircraftTrackerGui"
 REFRESH_MS = 2000
+WINDOWS = sys.platform == "win32"
+
+# Windows can tell when a fullscreen game is running; on Linux only the listed programs count.
+QUIET_LABEL = ("Mute notifications during fullscreen games / presentations" if WINDOWS
+               else "Mute notifications while the programs listed above are running")
+ALREADY_RUNNING = ("Aircraft Tracker is already running. Look for its icon in the system tray "
+                   "(click ^ if hidden)." if WINDOWS else
+                   "Aircraft Tracker is already running. Look for its icon in the top bar.")
 
 
-def make_icon_image(size=64):
-    from PIL import Image, ImageDraw
-    img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.ellipse((1, 1, 62, 62), fill=(31, 111, 235, 255))
-    d.rounded_rectangle((29, 8, 35, 56), radius=3, fill="white")
-    d.polygon([(32, 24), (58, 40), (58, 46), (32, 36), (6, 46), (6, 40)], fill="white")
-    d.polygon([(32, 48), (44, 56), (44, 60), (32, 56), (20, 60), (20, 56)], fill="white")
-    return img.resize((size, size))
+def show_message(text, error=False):
+    """A plain dialog that works before (or without) the main window."""
+    if WINDOWS:
+        import ctypes
+        ctypes.windll.user32.MessageBoxW(0, text, "Aircraft Tracker", 0x10 if error else 0x40)
+    else:
+        from .linux import message_box
+        message_box(text, error=error)
 
 
 def fmt_alt(row):
@@ -127,8 +136,8 @@ class App:
         checks = [
             ("Include aircraft on the ground", "include_ground", c.include_ground),
             ("Show desktop notifications", "desktop_notifications", c.desktop_notifications),
-            ("Mute notifications during fullscreen games / presentations", "quiet_when_gaming", c.quiet_when_gaming),
-            ("Start with Windows", "autostart", self.autostart_shown),
+            (QUIET_LABEL, "quiet_when_gaming", c.quiet_when_gaming),
+            (autostart.LABEL, "autostart", self.autostart_shown),
         ]
         for j, (label, key, val) in enumerate(checks, start=i + 1):
             v = tk.BooleanVar(value=bool(val))
@@ -238,7 +247,14 @@ class App:
             pystray.MenuItem("Quit", run(self.quit)),
         )
         self.icon = pystray.Icon("aircraft-tracker", make_icon_image(), "Aircraft Tracker", menu)
-        self.icon.run_detached()
+        if WINDOWS:
+            self.icon.run_detached()
+        else:
+            # On Linux (AppIndicator/GTK) run_detached doesn't run the GLib loop the icon and its
+            # menu need, and Tk doesn't provide one, so give the icon its own loop on a thread.
+            # Menu clicks still reach the Tk thread through self.jobs.
+            import threading
+            threading.Thread(target=self.icon.run, name="tray", daemon=True).start()
 
     def _pump(self):
         try:
@@ -251,6 +267,11 @@ class App:
     def show(self):
         self.root.deiconify()
         self.root.lift()
+        if not WINDOWS:
+            # GNOME's focus-stealing prevention ignores lift() from a background app, so the
+            # window would reopen behind everything. Being 'always on top' for a moment is honoured.
+            self.root.attributes("-topmost", True)
+            self.root.after(500, lambda: self.root.attributes("-topmost", False))
         self.root.focus_force()
 
     def hide(self):
@@ -276,8 +297,9 @@ class App:
 
 
 def already_running():
-    if sys.platform != "win32":
-        return False
+    if not WINDOWS:
+        from .linux import already_running as linux_already_running
+        return linux_already_running()
     import ctypes
     ctypes.windll.kernel32.CreateMutexW(None, False, MUTEX_NAME)
     return ctypes.windll.kernel32.GetLastError() == 183  # ERROR_ALREADY_EXISTS
@@ -319,9 +341,7 @@ def main(argv=None):
                         format="%(asctime)s %(levelname)s %(message)s")
 
     if already_running():
-        import ctypes
-        ctypes.windll.user32.MessageBoxW(0, "Aircraft Tracker is already running. Look for its icon in "
-                                            "the system tray (click ^ if hidden).", "Aircraft Tracker", 0x40)
+        show_message(ALREADY_RUNNING)
         return 0
     if not cfg_path.exists():
         cfg = first_run_setup(cfg_path)
@@ -331,8 +351,7 @@ def main(argv=None):
         cfg = validate(load_config(cfg_path))
     except ConfigError as e:
         logging.error("config error: %s", e)
-        import ctypes
-        ctypes.windll.user32.MessageBoxW(0, f"Config error in {cfg_path}:\n\n{e}", "Aircraft Tracker", 0x10)
+        show_message(f"Config error in {cfg_path}:\n\n{e}", error=True)
         return 2
     try:
         App(cfg, cfg_path, args.minimized).run()

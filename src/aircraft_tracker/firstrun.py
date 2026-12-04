@@ -6,6 +6,7 @@ import tkinter as tk
 from dataclasses import replace
 from tkinter import ttk
 
+from . import autostart
 from .config import Config, ConfigError, validate
 
 PRIVACY_NOTE = (
@@ -76,7 +77,7 @@ class FirstRunDialog:
         for i, (text, var) in enumerate((
                 ("Show desktop notifications", self.notify),
                 ("Mute notifications during fullscreen games and presentations", self.quiet),
-                ("Start Aircraft Tracker when I sign in to Windows", self.autostart)), start=5):
+                (autostart.FIRST_RUN_LABEL, self.autostart)), start=5):
             ttk.Checkbutton(f, text=text, variable=var).grid(
                 row=i, column=0, columnspan=2, sticky="w", pady=(6 if i == 5 else 0, 0))
 

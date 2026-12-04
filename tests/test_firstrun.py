@@ -42,12 +42,14 @@ def test_config_from_inputs_rejects_bad_values(loc, radius, msg):
         config_from_inputs(Config(), loc, radius, True, True)
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows behaviour; Linux is in test_linux.py")
 def test_packaged_app_uses_per_user_folder(monkeypatch, tmp_path):
     monkeypatch.setenv("APPDATA", str(tmp_path))
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     assert paths.default_config_path() == tmp_path / "Aircraft Tracker" / "config.toml"
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows behaviour; Linux is in test_linux.py")
 def test_frozen_autostart_launches_the_exe_itself(monkeypatch, tmp_path):
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     monkeypatch.setattr(sys, "executable", r"C:\Apps\AircraftTracker.exe")

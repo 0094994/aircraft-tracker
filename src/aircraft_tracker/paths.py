@@ -14,9 +14,13 @@ def is_frozen():
 
 
 def app_data_dir():
-    """Per-user folder for config.toml, the log and the alerts file."""
-    base = os.environ.get("APPDATA")
-    return (Path(base) if base else Path.home() / ".config") / APP_DIR_NAME
+    """Per-user folder for config.toml, the log and the alerts file:
+    %APPDATA%\\Aircraft Tracker on Windows, ~/.config/aircraft-tracker (XDG) elsewhere."""
+    if sys.platform == "win32":
+        base = os.environ.get("APPDATA")
+        return (Path(base) if base else Path.home() / ".config") / APP_DIR_NAME
+    from .linux import app_config_dir
+    return app_config_dir()
 
 
 def default_config_path():

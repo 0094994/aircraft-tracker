@@ -47,7 +47,9 @@ _QUIET_STATES = {2, 3, 4, 6}
 
 
 def windows_quiet_state():
-    """True if Windows reports a fullscreen game/presentation/quiet time. False elsewhere."""
+    """True if Windows reports a fullscreen game/presentation/quiet time. False elsewhere:
+    Linux (Wayland) offers no portable way to spot a fullscreen app, but the desktop's own
+    Do Not Disturb still holds notifications back, and listed programs mute them (process_running)."""
     if sys.platform != "win32":
         return False
     try:
@@ -63,8 +65,11 @@ def windows_quiet_state():
 def process_running(names):
     """True if any of the given executable names (e.g. 'eldenring.exe') is running."""
     wanted = {n.lower() for n in names if n}
-    if not wanted or sys.platform != "win32":
+    if not wanted:
         return False
+    if sys.platform != "win32":
+        from .linux import process_running as linux_process_running
+        return linux_process_running(wanted)
     try:
         out = subprocess.run(["tasklist", "/fo", "csv", "/nh"], capture_output=True, text=True,
                              timeout=10, creationflags=0x08000000).stdout.lower()
@@ -105,7 +110,8 @@ class JsonlNotifier:
 
 
 class DesktopNotifier:
-    """winotify (click opens map) on Windows, else plyer (no click), else silent."""
+    """Windows: winotify (click opens the map). Linux: notify-send (click opens the map).
+    Otherwise plyer (no click), else silent with one warning."""
 
     def __init__(self, app_name="Aircraft Tracker", quiet_when_gaming=True, quiet_processes=()):
         self.app_name = app_name
@@ -126,6 +132,15 @@ class DesktopNotifier:
                 return send_win
             except Exception:
                 pass
+        else:
+            from . import linux
+            if linux.NotifySend.available():
+                from .appicon import ensure_icon_png
+                ns = linux.NotifySend(self.app_name, icon=ensure_icon_png(linux.icon_path()))
+
+                def send_linux(alert):
+                    ns.send(format_title(alert), format_body(alert), alert.map_url)
+                return send_linux
         try:
             from plyer import notification
 
