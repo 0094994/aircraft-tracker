@@ -92,6 +92,14 @@ Aircraft data comes from free community ADS-B networks. This project is not affi
 
 [MIT](LICENSE). The licence covers this code only, not the data, which stays subject to the providers' terms above.
 
+## AI disclosure
+
+I used Claude Code to:
+
+- test both the Windows and Linux versions
+- identify the key differences between Windows and Linux for the Linux build
+- run security and secrets sweeps before pushing to GitHub
+
 ## Tray app (recommended)
 
 ```powershell
