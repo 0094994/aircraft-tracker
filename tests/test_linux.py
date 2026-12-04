@@ -182,3 +182,19 @@ def test_menu_entry_install_and_full_removal(xdg, capsys):
 def test_linux_module_command_line(xdg, capsys):
     assert linux._main(["install-desktop"]) == 0 and "Menu entry:" in capsys.readouterr().out
     assert linux._main(["uninstall-desktop"]) == 0 and "Removed" in capsys.readouterr().out
+
+
+def test_only_the_apps_exact_arguments_count_as_running(tmp_path, monkeypatch):
+    root = tmp_path / "proc"
+    procs = {
+        11: [b"/home/u/at/.venv/bin/python", b"-m", b"aircraft_tracker.gui"],                # the app
+        12: [b"/usr/bin/python3", b"-m", b"aircraft_tracker.gui", b"--minimized", b"--config", b"/x/c.toml"],
+        21: [b"/bin/bash", b"-c", b"pkill -f aircraft_tracker.gui; python -m aircraft_tracker.gui"],  # a shell
+        22: [b"vim", b"src/aircraft_tracker/gui.py"],                                        # an editor
+        23: [b"/usr/bin/python3", b"-m", b"aircraft_tracker.cli", b"--dry-run"],             # the CLI
+    }
+    for pid, argv in procs.items():
+        (root / str(pid)).mkdir(parents=True)
+        (root / str(pid) / "cmdline").write_bytes(b"\0".join(argv) + b"\0")
+    monkeypatch.setattr(linux.os, "getpid", lambda: 12)                 # never stop ourselves
+    assert linux.running_app_pids(root) == [11]

@@ -5,8 +5,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-pkill -f "aircraft_tracker.gui" 2>/dev/null && echo "Stopped Aircraft Tracker." || true
 if [[ -x .venv/bin/python ]]; then
+  .venv/bin/python -m aircraft_tracker.linux stop   # matches the app's exact arguments only
   .venv/bin/python -m aircraft_tracker.linux uninstall-desktop
 else
   rm -fv "${XDG_DATA_HOME:-$HOME/.local/share}/applications/aircraft-tracker.desktop" \

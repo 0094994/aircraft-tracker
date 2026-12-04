@@ -154,6 +154,40 @@ def remove_desktop_files():
     return removed
 
 
+def running_app_pids(proc=Path("/proc")):
+    """PIDs of running copies of the app: processes whose arguments are exactly
+    `... -m aircraft_tracker.gui ...`. Matching whole arguments (not text) means a shell or editor
+    whose command merely mentions the name is never caught. Never includes this process."""
+    me = os.getpid()
+    pids = []
+    try:
+        entries = list(Path(proc).iterdir())
+    except OSError:
+        return pids
+    for d in entries:
+        if not d.name.isdigit() or int(d.name) == me:
+            continue
+        try:
+            argv = [a.decode(errors="replace") for a in (d / "cmdline").read_bytes().split(b"\0") if a]
+        except OSError:
+            continue
+        if any(argv[i] == "-m" and argv[i + 1] == "aircraft_tracker.gui" for i in range(len(argv) - 1)):
+            pids.append(int(d.name))
+    return pids
+
+
+def stop_running_app():
+    """Ask running copies to exit (SIGTERM); returns their PIDs."""
+    import signal
+    pids = running_app_pids()
+    for pid in pids:
+        try:
+            os.kill(pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+    return pids
+
+
 # --- muting while listed programs run ------------------------------------------
 def running_process_names(proc=Path("/proc")):
     """Lower-case names of running processes: each one's short name (comm, which the kernel
@@ -247,13 +281,17 @@ def message_box(text, title=APP_NAME, error=False):
 
 
 def _main(argv=None):
-    """python -m aircraft_tracker.linux install-desktop | uninstall-desktop (used by the scripts)."""
+    """python -m aircraft_tracker.linux install-desktop | uninstall-desktop | stop (used by the scripts)."""
     import argparse
     p = argparse.ArgumentParser(prog="aircraft_tracker.linux")
-    p.add_argument("action", choices=["install-desktop", "uninstall-desktop"])
+    p.add_argument("action", choices=["install-desktop", "uninstall-desktop", "stop"])
     a = p.parse_args(argv)
     if a.action == "install-desktop":
         print(f"Menu entry: {install_menu_entry()}")
+    elif a.action == "stop":
+        pids = stop_running_app()
+        print(f"Stopped Aircraft Tracker (process {', '.join(map(str, pids))})." if pids
+              else "Aircraft Tracker wasn't running.")
     else:
         for f in remove_desktop_files():
             print(f"Removed {f}")
